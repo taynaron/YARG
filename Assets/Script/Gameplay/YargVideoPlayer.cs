@@ -137,7 +137,6 @@ public class YargVideoPlayer : MonoBehaviour
 #else
         get => _unityVideoPlayer.time;
 #endif
-        set => Seek(value);
     }
 
     /// <summary>
@@ -201,20 +200,16 @@ public class YargVideoPlayer : MonoBehaviour
         }
     }
 
+    // Set on Unity's player whichever backend is active: it is idle under VLC, and a fallback then
+    // keeps the loop.
     public bool isLooping
     {
-#if VLC_SUPPORTED
-        get => _usingVLC ? _isLooping : _unityVideoPlayer.isLooping;
+        get => _isLooping;
         set
         {
             _isLooping = value;
-            if (!_usingVLC)
-                _unityVideoPlayer.isLooping = value;
+            _unityVideoPlayer.isLooping = value;
         }
-#else
-        get => _unityVideoPlayer.isLooping;
-        set => _unityVideoPlayer.isLooping = value;
-#endif
     }
 
     public bool isPaused
