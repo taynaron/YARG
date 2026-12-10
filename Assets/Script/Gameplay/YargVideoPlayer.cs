@@ -69,6 +69,7 @@ public class YargVideoPlayer : MonoBehaviour
     private string _url = "";
     private bool _isLooping = false;
     private bool _playerEnabled = true;
+    private bool _pictureHidden;
 
     // The externally-owned texture every consumer reads back through targetTexture. Both
     // backends fit themselves into it rather than rendering at their own native size --
@@ -111,6 +112,23 @@ public class YargVideoPlayer : MonoBehaviour
             _unityVideoPlayer.targetTexture = value;
         }
     }
+
+    public bool pictureHidden
+    {
+        get => _pictureHidden;
+        set
+        {
+            _pictureHidden = value;
+            _unityVideoPlayer.renderMode = UnityRenderMode;
+            if (value)
+            {
+                ClearTargetTexture();
+            }
+        }
+    }
+
+    private VideoRenderMode UnityRenderMode =>
+        _pictureHidden ? VideoRenderMode.APIOnly : VideoRenderMode.RenderTexture;
 
     /// <summary>
     /// Controls whether the underlying player (VLC or VideoPlayer) is enabled.
@@ -340,7 +358,7 @@ public class YargVideoPlayer : MonoBehaviour
         // Unity VideoPlayer path. Works identically on Windows (VLC compiled out) and
         // on the VLC fallback path, so it must fully configure the player itself.
         _unityVideoPlayer.url = _url;
-        _unityVideoPlayer.renderMode = VideoRenderMode.RenderTexture;
+        _unityVideoPlayer.renderMode = UnityRenderMode;
         // Letterbox rather than stretch into targetTexture, matching the VLC path's blit. The
         // built-in player does this at decode time, so it needs no blit.
         _unityVideoPlayer.aspectRatio = VideoAspectRatio.FitInside;
@@ -490,7 +508,7 @@ public class YargVideoPlayer : MonoBehaviour
 
     private void BlitToTargetTexture()
     {
-        if (!usingVlc || _targetTexture == null)
+        if (!usingVlc || _targetTexture == null || _pictureHidden)
         {
             return;
         }
@@ -669,6 +687,19 @@ public class YargVideoPlayer : MonoBehaviour
         // here via fallback or via a VLC-less build.
     }
 #endif
+
+    private void ClearTargetTexture()
+    {
+        if (_targetTexture == null)
+        {
+            return;
+        }
+
+        var previous = RenderTexture.active;
+        Graphics.SetRenderTarget(_targetTexture);
+        GL.Clear(false, true, Color.black);
+        RenderTexture.active = previous;
+    }
 
     private void OnUnityVideoPrepared(VideoPlayer vp)
     {
